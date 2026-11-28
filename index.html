@@ -1084,7 +1084,7 @@ function auditOf(q){
    AI's own working are separate rows, so nobody has to guess where a value
    came from. */
 var AUDIT_PAPER_BY = "the paper's answer key";
-var AUDIT_AI_BY = 'AI (WorkBuddy)';
+var AUDIT_AI_BY = 'DeepSeek-V4.1-Flash';
 function auditAuthor(a, which){
   var a2 = a || {};
   if (which === 'ai') return String(a2.independent_by || AUDIT_AI_BY).trim() || AUDIT_AI_BY;
@@ -1121,7 +1121,9 @@ function answerAuditHtml(q, compact){
     /* Only claim "both are accepted" when the marker really does accept the
        paper's key as an alternative. */
     const bothAccepted = hasOptions(q) && String(q.answer_alt || '').trim() !== '';
-    const usedByAI = /^AI/i.test(String(q.answer_by || ''));
+    /* Whoever is credited with the marked answer - the model name, not a
+       literal "AI" - still has to be recognised here. */
+    const usedByAI = String(q.answer_by || '').trim() !== '' && !bothAccepted;
     return '<div class="ans-audit warn"><b>&#9888; '+
       (bothAccepted ? 'Two answers for this item - both are accepted'
                     : 'Two answers recorded for this item')+'</b>'+
@@ -1156,6 +1158,14 @@ function answerAuditHtml(q, compact){
       '<span class="audit-note">This value was worked out from the passage by '+
       esc(auditAuthor(a, 'ai'))+'; it is not a teacher\'s marking. Treat it as a model answer '+
       'and check the source scan if in doubt.</span></div>';
+  }
+  if (st === 'ai_corrected'){
+    return '<div class="ans-audit fix"><b>&#9998; Key corrected by AI - the recorded answer did not fit the sentence</b>'+
+      paperRow + aiRow +
+      (note ? '<span class="audit-note">'+esc(note)+'</span>' : '')+
+      '<span class="audit-note">Marking uses the answer worked out by '+esc(auditAuthor(a, 'ai'))+
+      ' from the printed sentence and options; the value under '+esc(auditAuthor(a, 'paper'))+
+      ' is kept here only so you can see what the paper printed.</span></div>';
   }
   if (st === 'verified'){
     if (mine){
